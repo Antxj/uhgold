@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Gold</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07080c; --card: #10131a; --text: #f3f4f6; --muted: #8b93a3; --line: #1c2029;
+    --field: #0a0c11; --accent: #6366f1; --accent-soft: rgba(99,102,241,.3); --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; line-height: 1.4; font-size: 14px;
+  }
+  main { max-width: 440px; margin: 0 auto; padding: 28px 16px 40px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+  h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .saved { font-size: .75rem; color: var(--muted); }
+
+  .hero {
+    background: linear-gradient(135deg, #4338ca, #6d28d9); color: #fff; border-radius: 14px;
+    padding: 16px; margin-bottom: 12px; box-shadow: 0 12px 32px -18px #6d28d9;
+  }
+  .hero .label { font-size: .68rem; opacity: .8; text-transform: uppercase; letter-spacing: .08em; }
+  .hero .verdict { font-size: 1.05rem; font-weight: 700; margin: 2px 0 12px; }
+  .hero .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .hero .stat { background: rgba(0,0,0,.22); border-radius: 8px; padding: 8px 10px; }
+  .hero .stat b { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .hero .stat span { font-size: .68rem; opacity: .8; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; margin-bottom: 12px; }
+  .card h2 { font-size: .68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 10px 0 2px; }
+
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .field:last-child { border-bottom: none; }
+  .field label { color: var(--text); }
+  .field label small { display: block; color: var(--muted); font-size: .72rem; }
+  .box { display: flex; align-items: center; width: 118px; flex-shrink: 0; background: var(--field); border: 1px solid var(--line); border-radius: 8px; transition: border-color .15s, box-shadow .15s; }
+  .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .box input {
+    width: 100%; min-width: 0; padding: 6px 8px; border: none; background: transparent; color: var(--text);
+    font: inherit; font-variant-numeric: tabular-nums; text-align: right; outline: none;
+  }
+  .box input::-webkit-outer-spin-button, .box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .box input[type=number] { -moz-appearance: textfield; }
+  .box .unit { padding-right: 8px; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+  .box .unit.pre { padding: 0 0 0 8px; }
+
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .row:last-child { border-bottom: none; }
+  .row span:first-child { color: var(--muted); }
+  .row span:last-child { font-weight: 600; text-align: right; }
+  .row.minus span:last-child { color: var(--bad); }
+  .row.total span { color: var(--text); font-weight: 700; }
+
+  .reset { background: none; border: none; color: var(--muted); font: inherit; font-size: .75rem; cursor: pointer; padding: 0; text-decoration: underline; }
+  .reset:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Calculadora Gold</h1>
+    <span class="saved" id="saved">Valores salvos automaticamente</span>
+  </header>
+
+  <section class="hero" aria-live="polite">
+    <div class="label">O que compensa</div>
+    <div class="verdict" id="verdict">—</div>
+    <div class="stats">
+      <div class="stat"><b id="sLiquido">—</b><span>líquido / dia</span></div>
+      <div class="stat"><b id="sBpDia">—</b><span>BP of UH / dia</span></div>
+      <div class="stat"><b id="sBpMes">—</b><span>BP of UH / 30 dias</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Venda de peixes</h2>
+    <div class="field">
+      <label for="stacks">Stacks por dia<small id="hPeixes"></small></label>
+      <div class="box"><input id="stacks" type="number" inputmode="decimal" min="0" step="1"><span class="unit">×100</span></div>
+    </div>
+    <div class="field">
+      <label for="precoStack">Preço por stack</label>
+      <div class="box"><span class="unit pre">R$</span><input id="precoStack" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    </div>
+    <div class="field">
+      <label for="fee">Fee da venda</label>
+      <div class="box"><input id="fee" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span class="unit">%</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Preços no jogo</h2>
+    <div class="field">
+      <label for="bpGold">BP of UH em gold</label>
+      <div class="box"><input id="bpGold" type="number" inputmode="decimal" min="0" step="1"><span class="unit">gold</span></div>
+    </div>
+    <div class="field">
+      <label for="bpReais">BP of UH em reais</label>
+      <div class="box"><span class="unit pre">R$</span><input id="bpReais" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    </div>
+    <div class="field">
+      <label for="pacoteGold">Pacote de gold</label>
+      <div class="box"><input id="pacoteGold" type="number" inputmode="decimal" min="0" step="1"><span class="unit">gold</span></div>
+    </div>
+    <div class="field">
+      <label for="pacoteReais">Preço do pacote</label>
+      <div class="box"><span class="unit pre">R$</span><input id="pacoteReais" type="number" inputmode="decimal" min="0" step="0.01"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Detalhes</h2>
+    <div id="rows"></div>
+  </section>
+
+  <button class="reset" id="reset" type="button">Restaurar valores de exemplo</button>
+</main>
+
+<script>
+  const KEY = "calc-gold-v1";
+  const PADRAO = { stacks: 16, precoStack: 1.20, fee: 9, bpGold: 2000, bpReais: 4.00, pacoteGold: 1000, pacoteReais: 2.00 };
+  const CAMPOS = Object.keys(PADRAO);
+  const $ = id => document.getElementById(id);
+  const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const n = (v, d = 0) => v.toLocaleString("pt-BR", { maximumFractionDigits: d });
+
+  function carregar() {
+    let salvos = {};
+    try { salvos = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    CAMPOS.forEach(c => { $(c).value = salvos[c] ?? PADRAO[c]; });
+  }
+
+  function salvar() {
+    const dados = {};
+    CAMPOS.forEach(c => { dados[c] = $(c).value; });
+    try {
+      localStorage.setItem(KEY, JSON.stringify(dados));
+      $("saved").textContent = "Salvo às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      $("saved").textContent = "Não foi possível salvar";
+    }
+  }
+
+  function calcular() {
+    const v = {};
+    CAMPOS.forEach(c => { v[c] = parseFloat(String($(c).value).replace(",", ".")) || 0; });
+
+    const peixes = v.stacks * 100;
+    const bruto = v.stacks * v.precoStack;
+    const feeValor = bruto * v.fee / 100;
+    const liquido = bruto - feeValor;
+    const liquidoStack = v.precoStack * (1 - v.fee / 100);
+
+    $("hPeixes").textContent = n(peixes) + " peixes";
+
+    if (!v.pacoteGold || !v.bpGold || !v.bpReais) {
+      $("verdict").textContent = "Preencha os preços do BP of UH e do gold";
+      ["sLiquido", "sBpDia", "sBpMes"].forEach(id => $(id).textContent = "—");
+      $("rows").innerHTML = "";
+      return;
+    }
+
+    const reaisPorGold = v.pacoteReais / v.pacoteGold;
+    const bpViaGold = v.bpGold * reaisPorGold;
+    const diff = v.bpReais - bpViaGold;
+    const melhor = Math.min(v.bpReais, bpViaGold);
+
+    let verdict;
+    if (Math.abs(diff) < 0.005) verdict = "Dá no mesmo: " + brl(v.bpReais) + " por BP of UH";
+    else if (diff > 0) verdict = "Comprar gold — economiza " + brl(diff) + " por BP of UH";
+    else verdict = "Pagar em reais — economiza " + brl(-diff) + " por BP of UH";
+    $("verdict").textContent = verdict;
+
+    const bpDia = melhor > 0 ? liquido / melhor : 0;
+    $("sLiquido").textContent = brl(liquido);
+    $("sBpDia").textContent = n(Math.floor(bpDia));
+    $("sBpMes").textContent = n(Math.floor(bpDia * 30));
+
+    const goldDia = reaisPorGold ? liquido / reaisPorGold : 0;
+    const stacksPorBp = liquidoStack > 0 ? melhor / liquidoStack : 0;
+
+    const linhas = [
+      ["Venda bruta (" + n(v.stacks, 2) + " × " + brl(v.precoStack) + ")", brl(bruto)],
+      ["Fee " + n(v.fee, 2) + "%", "− " + brl(feeValor), "minus"],
+      ["Líquido por dia", brl(liquido), "total"],
+      ["Líquido por stack", brl(liquidoStack)],
+      ["BP of UH em reais", brl(v.bpReais)],
+      ["BP of UH comprando gold", brl(bpViaGold)],
+      ["Stacks para 1 BP of UH", stacksPorBp ? n(stacksPorBp, 1) + " (" + n(Math.ceil(stacksPorBp * 100)) + " peixes)" : "—"],
+      ["Gold que o líquido do dia compra", n(goldDia) + " gold"],
+      ["Sobra do dia", brl(liquido - Math.floor(bpDia) * melhor)],
+    ];
+    $("rows").innerHTML = linhas.map(([a, b, cls]) =>
+      `<div class="row ${cls || ""}"><span>${a}</span><span>${b}</span></div>`).join("");
+  }
+
+  CAMPOS.forEach(c => $(c).addEventListener("input", () => { calcular(); salvar(); }));
+  $("reset").addEventListener("click", () => {
+    CAMPOS.forEach(c => { $(c).value = PADRAO[c]; });
+    calcular(); salvar();
+  });
+
+  carregar();
+  calcular();
+</script>
+</body>
+</html>
