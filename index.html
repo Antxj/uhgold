@@ -101,11 +101,7 @@
       <div class="box"><span class="unit pre">R$</span><input id="bpReais" type="number" inputmode="decimal" min="0" step="0.01"></div>
     </div>
     <div class="field">
-      <label for="pacoteGold">Pacote de gold</label>
-      <div class="box"><input id="pacoteGold" type="number" inputmode="decimal" min="0" step="1"><span class="unit">gold</span></div>
-    </div>
-    <div class="field">
-      <label for="pacoteReais">Preço do pacote</label>
+      <label for="pacoteReais">Preço de 1.000 gold</label>
       <div class="box"><span class="unit pre">R$</span><input id="pacoteReais" type="number" inputmode="decimal" min="0" step="0.01"></div>
     </div>
   </section>
@@ -121,7 +117,8 @@
 <script>
   const KEY = "calc-gold-v1";
   const FEE = 9; // % cobrada na venda dos peixes
-  const PADRAO = { stacks: 16, precoStack: 1.20, bpGold: 2000, bpReais: 4.00, pacoteGold: 1000, pacoteReais: 2.00 };
+  const PACOTE_GOLD = 1000; // gold é sempre vendido de 1000 em 1000
+  const PADRAO = { stacks: 16, precoStack: 1.20, bpGold: 2000, bpReais: 4.00, pacoteReais: 2.00 };
   const CAMPOS = Object.keys(PADRAO);
   const $ = id => document.getElementById(id);
   const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -156,14 +153,14 @@
 
     $("hPeixes").textContent = n(peixes) + " peixes";
 
-    if (!v.pacoteGold || !v.bpGold || !v.bpReais) {
+    if (!v.bpGold || !v.bpReais) {
       $("verdict").textContent = "Preencha os preços do BP of UH e do gold";
       ["sLiquido", "sBpDia", "sBpMes"].forEach(id => $(id).textContent = "—");
       $("rows").innerHTML = "";
       return;
     }
 
-    const reaisPorGold = v.pacoteReais / v.pacoteGold;
+    const reaisPorGold = v.pacoteReais / PACOTE_GOLD;
     const bpViaGold = v.bpGold * reaisPorGold;
     const diff = v.bpReais - bpViaGold;
     const melhor = Math.min(v.bpReais, bpViaGold);
