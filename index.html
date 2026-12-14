@@ -85,12 +85,8 @@
       <div class="box"><input id="stacks" type="number" inputmode="decimal" min="0" step="1"><span class="unit">×100</span></div>
     </div>
     <div class="field">
-      <label for="precoStack">Preço por stack</label>
+      <label for="precoStack">Preço por stack<small>fee de 9% já descontada no cálculo</small></label>
       <div class="box"><span class="unit pre">R$</span><input id="precoStack" type="number" inputmode="decimal" min="0" step="0.01"></div>
-    </div>
-    <div class="field">
-      <label for="fee">Fee da venda</label>
-      <div class="box"><input id="fee" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span class="unit">%</span></div>
     </div>
   </section>
 
@@ -124,7 +120,8 @@
 
 <script>
   const KEY = "calc-gold-v1";
-  const PADRAO = { stacks: 16, precoStack: 1.20, fee: 9, bpGold: 2000, bpReais: 4.00, pacoteGold: 1000, pacoteReais: 2.00 };
+  const FEE = 9; // % cobrada na venda dos peixes
+  const PADRAO = { stacks: 16, precoStack: 1.20, bpGold: 2000, bpReais: 4.00, pacoteGold: 1000, pacoteReais: 2.00 };
   const CAMPOS = Object.keys(PADRAO);
   const $ = id => document.getElementById(id);
   const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -153,9 +150,9 @@
 
     const peixes = v.stacks * 100;
     const bruto = v.stacks * v.precoStack;
-    const feeValor = bruto * v.fee / 100;
+    const feeValor = bruto * FEE / 100;
     const liquido = bruto - feeValor;
-    const liquidoStack = v.precoStack * (1 - v.fee / 100);
+    const liquidoStack = v.precoStack * (1 - FEE / 100);
 
     $("hPeixes").textContent = n(peixes) + " peixes";
 
@@ -187,7 +184,7 @@
 
     const linhas = [
       ["Venda bruta (" + n(v.stacks, 2) + " × " + brl(v.precoStack) + ")", brl(bruto)],
-      ["Fee " + n(v.fee, 2) + "%", "− " + brl(feeValor), "minus"],
+      ["Fee " + FEE + "%","− " + brl(feeValor), "minus"],
       ["Líquido por dia", brl(liquido), "total"],
       ["Líquido por stack", brl(liquidoStack)],
       ["BP of UH em reais", brl(v.bpReais)],
